@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Мой дневник</title>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg-sec: #f5f4f0;
+      --bg-ter: #eeecea;
+      --text: #1a1a18;
+      --text-sec: #5f5e5a;
+      --text-ter: #999891;
+      --border: rgba(0,0,0,0.11);
+      --border-sec: rgba(0,0,0,0.24);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --nav-h: 60px;
+      --header-h: 56px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1a;
+        --bg-sec: #252523;
+        --bg-ter: #2e2e2b;
+        --text: #f0ede6;
+        --text-sec: #b4b2a9;
+        --text-ter: #777570;
+        --border: rgba(255,255,255,0.10);
+        --border-sec: rgba(255,255,255,0.22);
+      }
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: 'Lora', serif;
+      background: var(--bg-sec);
+      color: var(--text);
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    /* TOP BAR */
+    .top-bar {
+      height: var(--header-h);
+      min-height: var(--header-h);
+      background: var(--bg);
+      border-bottom: 0.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.25rem;
+      flex-shrink: 0;
+      padding-top: env(safe-area-inset-top);
+    }
+
+    .top-bar-title {
+      font-size: 20px;
+      font-weight: 500;
+      font-style: italic;
+      letter-spacing: -0.3px;
+    }
+
+    .top-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-ter);
+      background: var(--bg-sec);
+      padding: 3px 10px;
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border);
+    }
+
+    .back-btn {
+      font-family: 'Lora', serif;
+      font-size: 13px;
+      color: var(--text-sec);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: var(--radius-md);
+      transition: all 0.12s;
+    }
+
+    .back-btn:hover { color: var(--text); background: var(--bg-sec); }
+    .hidden { display: none !important; }
+
+    /* PAGES */
+    .pages {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .page {
+      position: absolute;
+      inset: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      transition: transform 0.28s cubic-bezier(0.4,0,0.2,1), opacity 0.28s;
+      padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 1rem);
+    }
+
+    .page.off-right { transform: translateX(100%); opacity: 0; pointer-events: none; }
+    .page.off-left  { transform: translateX(-30%); opacity: 0; pointer-events: none; }
+
+    .page-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 1.25rem 1.25rem 0;
+    }
+
+    /* BOTTOM NAV */
+    .bottom-nav {
+      height: var(--nav-h);
+      min-height: var(--nav-h);
+      background: var(--bg);
+      border-top: 0.5px solid var(--border);
+      display: flex;
+      align-items: stretch;
+      flex-shrink: 0;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .nav-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      background: none;
+      border: none;
+      color: var(--text-ter);
+      transition: color 0.15s;
+      font-family: 'Lora', serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .nav-btn.active { color: var(--text); }
+    .nav-icon { font-size: 18px; line-height: 1; }
+    .nav-label { font-size: 10px; font-family: 'JetBrains Mono', monospace; }
+
+    /* FORM */
+    input[type="text"],
+    input[type="date"],
+    textarea {
+      font-family: 'Lora', serif;
+      font-size: 14px;
+      background: var(--bg-sec);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text);
+      padding: 9px 12px;
+      outline: none;
+      transition: border-color 0.15s;
+      width: 100%;
+      -webkit-appearance: none;
+    }
+
+    input:focus, textarea:focus { border-color: var(--border-sec); }
+
+    .card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .card-label {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-ter);
+      margin-bottom: 12px;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .row input[type="date"] { width: 160px; flex-shrink: 0; }
+
+    .entry-textarea {
+      min-height: 140px;
+      resize: vertical;
+      line-height: 1.7;
+      margin-bottom: 10px;
+    }
+
+    .mood-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .mood-label-txt { font-size: 10px; color: var(--text-ter); font-family: 'JetBrains Mono', monospace; }
+
+    .mood-btn {
+      font-size: 12px;
+      padding: 4px 12px;
+      border: 0.5px solid var(--border);
+      border-radius: 20px;
+      cursor: pointer;
+      background: var(--bg-sec);
+      color: var(--text-sec);
+      font-family: 'Lora', serif;
+      transition: all 0.15s;
+    }
+
+    .mood-btn.active {
+      background: var(--bg);
+      border-color: var(--border-sec);
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .btn-primary {
+      font-family: 'Lora', serif;
+      font-size: 14px;
+      padding: 10px 24px;
+      cursor: pointer;
+      background: var(--text);
+      color: var(--bg);
+      border: none;
+      border-radius: var(--radius-md);
+      transition: opacity 0.15s;
+      width: 100%;
+    }
+
+    .btn-primary:hover { opacity: 0.82; }
+
+    .btn-ghost {
+      font-size: 12px;
+      padding: 4px 12px;
+      cursor: pointer;
+      color: var(--text-sec);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-sec);
+      font-family: 'Lora', serif;
+      transition: all 0.12s;
+    }
+
+    .btn-ghost:hover { color: var(--text); border-color: var(--border-sec); }
+    .btn-ghost.danger:hover { color: #E24B4A; border-color: #E24B4A; }
+
+    /* SEARCH */
+    .search-block { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1rem; }
+    .search-row { display: flex; gap: 8px; }
+    .search-wrap { flex: 1; position: relative; }
+    .search-wrap input { padding-left: 32px; }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-ter);
+      font-size: 16px;
+      pointer-events: none;
+    }
+
+    .results-info {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-ter);
+      min-height: 14px;
+    }
+
+    /* ENTRY LIST */
+    .entry-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .entry-card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.12s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .entry-card:hover { border-color: var(--border-sec); }
+    .entry-card:active { background: var(--bg-sec); }
+
+    .entry-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 6px;
+    }
+
+    .entry-card-title { font-size: 15px; font-weight: 500; line-height: 1.3; flex: 1; margin-right: 8px; }
+    .entry-card-date { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-ter); flex-shrink: 0; margin-top: 2px; }
+
+    .entry-card-preview {
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text-sec);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .entry-card-footer { display: flex; align-items: center; justify-content: space-between; }
+
+    .mood-pill {
+      font-size: 11px;
+      padding: 2px 10px;
+      border-radius: 12px;
+      background: var(--bg-sec);
+      color: var(--text-sec);
+      border: 0.5px solid var(--border);
+      font-family: 'Lora', serif;
+    }
+
+    .entry-arrow { font-size: 16px; color: var(--text-ter); }
+
+    /* DETAIL */
+    .detail-date { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-ter); margin-bottom: 6px; }
+    .detail-title { font-size: 24px; font-weight: 500; font-style: italic; line-height: 1.3; margin-bottom: 1rem; }
+    .detail-mood { display: inline-block; font-size: 12px; padding: 3px 12px; border-radius: 12px; background: var(--bg-ter); color: var(--text-sec); border: 0.5px solid var(--border); margin-bottom: 1.25rem; }
+    .detail-body { font-size: 15px; line-height: 1.8; color: var(--text-sec); white-space: pre-wrap; word-break: break-word; }
+    .detail-divider { height: 0.5px; background: var(--border); margin: 1.5rem 0; }
+    .detail-actions { display: flex; gap: 8px; }
+
+    /* STATS */
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 1rem; }
+
+    .stat-card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.25rem;
+    }
+
+    .stat-label { font-size: 11px; color: var(--text-ter); font-family: 'JetBrains Mono', monospace; margin-bottom: 6px; }
+    .stat-value { font-size: 26px; font-weight: 500; font-style: italic; }
+
+    .mood-stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      border-bottom: 0.5px solid var(--border);
+      font-size: 13px;
+    }
+
+    .mood-stat-row:last-child { border-bottom: none; }
+
+    .mood-bar-wrap { flex: 1; margin: 0 12px; height: 4px; background: var(--bg-ter); border-radius: 2px; overflow: hidden; }
+    .mood-bar-fill { height: 100%; background: var(--text-sec); border-radius: 2px; }
+    .mood-stat-count { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-ter); min-width: 20px; text-align: right; }
+
+    .empty-state { text-align: center; padding: 4rem 1rem; color: var(--text-ter); font-style: italic; font-size: 15px; }
+
+    mark.hl { background: #FAC775; color: #412402; border-radius: 2px; padding: 0 2px; }
+
+    @media (max-width: 480px) {
+      .row { flex-direction: column; }
+      .row input[type="date"] { width: 100%; }
+      .search-row { flex-direction: column; }
+      .detail-title { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <div class="top-bar">
+    <div class="top-bar-title" id="top-title">Мой дневник ✦</div>
+    <div class="top-bar-right">
+      <button class="back-btn hidden" id="back-btn" onclick="goBack()">← назад</button>
+      <div class="badge" id="entry-badge">0 записей</div>
+    </div>
+  </div>
+
+  <div class="pages">
+
+    <!-- WRITE -->
+    <div class="page" id="page-write">
+      <div class="page-inner">
+        <div class="card">
+          <div class="card-label">Новая запись</div>
+          <div class="row">
+            <input type="date" id="new-date" />
+            <input type="text" id="new-title" placeholder="Заголовок..." />
+          </div>
+          <textarea class="entry-textarea" id="new-body" placeholder="Что произошло сегодня?..."></textarea>
+          <div class="mood-row">
+            <span class="mood-label-txt">настроение:</span>
+            <button class="mood-btn" onclick="toggleMood('радость',this)">радость</button>
+            <button class="mood-btn" onclick="toggleMood('спокойствие',this)">спокойствие</button>
+            <button class="mood-btn" onclick="toggleMood('грусть',this)">грусть</button>
+            <button class="mood-btn" onclick="toggleMood('тревога',this)">тревога</button>
+            <button class="mood-btn" onclick="toggleMood('вдохновение',this)">вдохновение</button>
+            <button class="mood-btn" onclick="toggleMood('усталость',this)">усталость</button>
+            <button class="mood-btn" onclick="toggleMood('злость',this)">злость</button>
+          </div>
+          <button class="btn-primary" onclick="saveEntry()">Сохранить запись</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ENTRIES -->
+    <div class="page off-right" id="page-entries">
+      <div class="page-inner">
+        <div class="search-block">
+          <div class="search-row">
+            <div class="search-wrap">
+              <span class="search-icon">⌕</span>
+              <input type="text" id="search-text" placeholder="Поиск по тексту..." oninput="renderList()" />
+            </div>
+            <input type="date" id="search-date" style="width:155px;flex-shrink:0" onchange="renderList()" />
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="results-info" id="results-info"></div>
+            <button class="btn-ghost" onclick="clearSearch()" style="font-size:11px;padding:3px 10px">сбросить</button>
+          </div>
+        </div>
+        <div class="entry-list" id="entry-list"></div>
+      </div>
+    </div>
+
+    <!-- DETAIL -->
+    <div class="page off-right" id="page-detail">
+      <div class="page-inner">
+        <div id="detail-content"></div>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="page off-right" id="page-stats">
+      <div class="page-inner" id="stats-content"></div>
+    </div>
+
+  </div>
+
+  <div class="bottom-nav">
+    <button class="nav-btn active" id="nav-write" onclick="showPage('write')">
+      <span class="nav-icon">✏</span>
+      <span class="nav-label">запись</span>
+    </button>
+    <button class="nav-btn" id="nav-entries" onclick="showPage('entries')">
+      <span class="nav-icon">📋</span>
+      <span class="nav-label">все записи</span>
+    </button>
+    <button class="nav-btn" id="nav-stats" onclick="showPage('stats')">
+      <span class="nav-icon">◎</span>
+      <span class="nav-label">статистика</span>
+    </button>
+  </div>
+
+</div>
+<script>
+  let entries = [], selectedMood = '', currentPage = 'write', prevPage = 'write';
+
+  function init() {
+    const s = localStorage.getItem('diary_entries_v2');
+    if (s) { try { entries = JSON.parse(s); } catch(e) { entries=[]; } }
+    document.getElementById('new-date').value = todayStr();
+    updateBadge();
+  }
+
+  function todayStr() { return new Date().toISOString().split('T')[0]; }
+  function saveAll() { try { localStorage.setItem('diary_entries_v2', JSON.stringify(entries)); } catch(e){} }
+
+  function updateBadge() {
+    document.getElementById('entry-badge').textContent = plural(entries.length,'запись','записи','записей');
+  }
+
+  function showPage(name) {
+    const all = ['write','entries','detail','stats'];
+    const navMap = ['write','entries','stats'];
+    const order = { write:0, entries:1, detail:2, stats:3 };
+    const curOrder = order[currentPage] ?? 0;
+    const newOrder = order[name] ?? 0;
+
+    all.forEach(p => {
+      const el = document.getElementById('page-' + p);
+      el.classList.remove('off-right','off-left');
+      if (p !== name) el.classList.add(order[p] < newOrder ? 'off-left' : 'off-right');
+    });
+
+    navMap.forEach(p => document.getElementById('nav-'+p).classList.toggle('active', p===name));
+
+    const isDetail = name === 'detail';
+    document.getElementById('back-btn').classList.toggle('hidden', !isDetail);
+
+    const titles = { write:'Мой дневник ✦', entries:'Все записи', detail:'', stats:'Статистика' };
+    document.getElementById('top-title').textContent = titles[name] ?? '';
+
+    prevPage = currentPage;
+    currentPage = name;
+
+    if (name === 'entries') renderList();
+    if (name === 'stats') renderStats();
+  }
+
+  function goBack() { showPage(prevPage === 'detail' ? 'entries' : prevPage); }
+
+  function openEntry(id) {
+    renderDetail(id);
+    showPage('detail');
+  }
+
+  function toggleMood(mood, btn) {
+    if (selectedMood === mood) { selectedMood=''; btn.classList.remove('active'); }
+    else { document.querySelectorAll('.mood-btn').forEach(b=>b.classList.remove('active')); selectedMood=mood; btn.classList.add('active'); }
+  }
+
+  function saveEntry() {
+    const date = document.getElementById('new-date').value;
+    const title = document.getElementById('new-title').value.trim();
+    const body = document.getElementById('new-body').value.trim();
+    if (!body && !title) return;
+    entries.unshift({ id:Date.now(), date:date||todayStr(), title:title||'Без названия', body, mood:selectedMood });
+    saveAll(); updateBadge();
+    document.getElementById('new-title').value = '';
+    document.getElementById('new-body').value = '';
+    document.getElementById('new-date').value = todayStr();
+    selectedMood='';
+    document.querySelectorAll('.mood-btn').forEach(b=>b.classList.remove('active'));
+    showPage('entries');
+  }
+
+  function deleteEntry(id) {
+    if (!confirm('Удалить эту запись?')) return;
+    entries = entries.filter(e=>e.id!==id);
+    saveAll(); updateBadge();
+    showPage('entries');
+  }
+
+  function clearSearch() {
+    document.getElementById('search-text').value='';
+    document.getElementById('search-date').value='';
+    renderList();
+  }
+
+  function renderList() {
+    const tQ = (document.getElementById('search-text').value||'').toLowerCase().trim();
+    const dQ = document.getElementById('search-date').value;
+    const filtered = entries.filter(e => {
+      const mt = !tQ || e.body.toLowerCase().includes(tQ) || e.title.toLowerCase().includes(tQ);
+      const md = !dQ || e.date===dQ;
+      return mt && md;
+    }).sort((a,b) => b.date.localeCompare(a.date)||b.id-a.id);
+
+    document.getElementById('results-info').textContent = (tQ||dQ) ? `найдено: ${filtered.length} из ${entries.length}` : '';
+    const list = document.getElementById('entry-list');
+    if (!filtered.length) { list.innerHTML='<div class="empty-state">Записей пока нет</div>'; return; }
+    list.innerHTML = filtered.map(e=>`
+      <div class="entry-card" onclick="openEntry(${e.id})">
+        <div class="entry-card-top">
+          <div class="entry-card-title">${hl(e.title,tQ)}</div>
+          <div class="entry-card-date">${fmtDate(e.date)}</div>
+        </div>
+        <div class="entry-card-preview">${hl(e.body,tQ)}</div>
+        <div class="entry-card-footer">
+          ${e.mood?`<span class="mood-pill">${e.mood}</span>`:'<span></span>'}
+          <span class="entry-arrow">›</span>
+        </div>
+      </div>`).join('');
+  }
+
+  function renderDetail(id) {
+    const e = entries.find(x=>x.id===id);
+    if (!e) return;
+    document.getElementById('detail-content').innerHTML=`
+      <div class="detail-date">${fmtDate(e.date)}</div>
+      <div class="detail-title">${escHtml(e.title)}</div>
+      ${e.mood?`<span class="detail-mood">${e.mood}</span>`:''}
+      <div class="detail-body">${escHtml(e.body)}</div>
+      <div class="detail-divider"></div>
+      <div class="detail-actions">
+        <button class="btn-ghost danger" onclick="deleteEntry(${e.id})">удалить запись</button>
+      </div>`;
+  }
+
+  function renderStats() {
+    const total = entries.length;
+    const words = entries.reduce((s,e)=>s+(e.body?e.body.split(/\s+/).filter(Boolean).length:0),0);
+    const moodCounts={};
+    entries.forEach(e=>{ if(e.mood) moodCounts[e.mood]=(moodCounts[e.mood]||0)+1; });
+    const moodSorted = Object.entries(moodCounts).sort((a,b)=>b[1]-a[1]);
+    const maxMood = moodSorted[0]?.[1]||1;
+    const dates = entries.map(e=>e.date).sort();
+    const firstDate = dates[0]?fmtDate(dates[0]):'—';
+    let streak=0;
+    if (entries.length) {
+      const days=[...new Set(entries.map(e=>e.date))].sort().reverse();
+      let check=todayStr();
+      for (const d of days) {
+        if (d===check) { streak++; const dt=new Date(check); dt.setDate(dt.getDate()-1); check=dt.toISOString().split('T')[0]; }
+        else break;
+      }
+    }
+    document.getElementById('stats-content').innerHTML=`
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">всего записей</div><div class="stat-value">${total}</div></div>
+        <div class="stat-card"><div class="stat-label">слов написано</div><div class="stat-value">${words}</div></div>
+        <div class="stat-card"><div class="stat-label">дней подряд</div><div class="stat-value">${streak}</div></div>
+        <div class="stat-card"><div class="stat-label">первая запись</div><div class="stat-value" style="font-size:15px;margin-top:4px">${firstDate}</div></div>
+      </div>
+      ${moodSorted.length?`
+        <div class="card">
+          <div class="card-label">настроения</div>
+          ${moodSorted.map(([mood,count])=>`
+            <div class="mood-stat-row">
+              <span style="min-width:90px">${mood}</span>
+              <div class="mood-bar-wrap"><div class="mood-bar-fill" style="width:${Math.round(count/maxMood*100)}%"></div></div>
+              <span class="mood-stat-count">${count}</span>
+            </div>`).join('')}
+        </div>`
+      :'<div class="empty-state">Добавь записи с настроением</div>'}`;
+  }
+
+  function escHtml(t) { return (t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function hl(text,q) {
+    if (!q) return escHtml(text);
+    const e=q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    return escHtml(text).replace(new RegExp(`(${e})`,'gi'),'<mark class="hl">$1</mark>');
+  }
+  function fmtDate(d) {
+    if (!d) return '';
+    const [y,m,day]=d.split('-');
+    const mo=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+    return `${parseInt(day)} ${mo[parseInt(m)-1]} ${y}`;
+  }
+  function plural(n,one,two,five) {
+    const m10=n%10,m100=n%100;
+    if(m100>=11&&m100<=14) return `${n} ${five}`;
+    if(m10===1) return `${n} ${one}`;
+    if(m10>=2&&m10<=4) return `${n} ${two}`;
+    return `${n} ${five}`;
+  }
+
+  init();
+</script>
+</body>
+</html>
